@@ -202,10 +202,11 @@ module.exports = async function handler(req, res) {
     });
 
   } catch (error) {
-    console.error("Daily forecast failed:", {
-      message: error.message,
-      response: error.response?.data
-    });
+    console.error("DAILY FORECAST DEBUG:", JSON.stringify({
+  message: error.message,
+  status: error.response?.status,
+  response: error.response?.data
+}));
 
     return res.status(500).json({
       success: false,
