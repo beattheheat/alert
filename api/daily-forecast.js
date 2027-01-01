@@ -32,21 +32,20 @@ function formatCentralTime(unixSeconds) {
   });
 }
 
-// Deterministic UUID v5: same logical daily notification = same key.
 function dailyIdempotencyKey(date) {
   const namespace = Buffer.from(
     "6ba7b8109dad11d180b400c04fd430c8",
     "hex"
   );
 
-  const hash = crypto.createHash("sha1")
+  const hash = crypto.createHash("md5")
     .update(Buffer.concat([
       namespace,
       Buffer.from(`project-beat-the-heat:${date}`)
     ]))
     .digest();
 
-  hash[6] = (hash[6] & 0x0f) | 0x50;
+  hash[6] = (hash[6] & 0x0f) | 0x30;
   hash[8] = (hash[8] & 0x3f) | 0x80;
 
   const hex = hash.subarray(0, 16).toString("hex");
@@ -65,7 +64,6 @@ module.exports = async function handler(req, res) {
 
   console.log("DAILY FORECAST RUN:", startedAt.toISOString());
 
-  // Authenticate every request.
   if (
     !CRON_SECRET ||
     req.headers.authorization !== `Bearer ${CRON_SECRET}`
@@ -93,7 +91,6 @@ module.exports = async function handler(req, res) {
   const dryRun = req.query.dryRun === "true";
 
   try {
-    // Retrieve Pearland forecast.
     const weatherResponse = await axios.get(
       "https://api.openweathermap.org/data/2.5/forecast",
       {
@@ -122,7 +119,6 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    // Find today's maximum apparent temperature.
     const peak = todaysEntries.reduce((max, entry) =>
       entry.main.feels_like > max.main.feels_like ? entry : max
     );
@@ -154,7 +150,6 @@ module.exports = async function handler(req, res) {
       dryRun
     });
 
-    // Dry-run: calculate everything without sending a notification.
     if (dryRun) {
       return res.status(200).json({
         success: true,
@@ -168,7 +163,6 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    // Stable key prevents duplicate daily notifications.
     const idempotencyKey = dailyIdempotencyKey(today);
 
     const notificationResponse = await axios.post(
