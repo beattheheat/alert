@@ -166,7 +166,7 @@ module.exports = async function handler(req, res) {
     const idempotencyKey = dailyIdempotencyKey(today);
 
     const notificationResponse = await axios.post(
-      "https://onesignal.com/api/v1/notifications",
+      "https://api.onesignal.com/notifications",
       {
         app_id: ONESIGNAL_APP_ID,
         idempotency_key: idempotencyKey,
@@ -180,7 +180,7 @@ module.exports = async function handler(req, res) {
       },
       {
         headers: {
-          Authorization: `Basic ${ONESIGNAL_API_KEY}`,
+          Authorization: `Key ${ONESIGNAL_API_KEY}`,
           "Content-Type": "application/json"
         },
         timeout: 30000
